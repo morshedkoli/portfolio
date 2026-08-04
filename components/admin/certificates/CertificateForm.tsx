@@ -189,7 +189,10 @@ export function CertificateForm({ certificateId }: CertificateFormProps) {
         router.push('/admin/certificates')
         router.refresh()
       } else {
-        toast.error('Could not save certificate.')
+        const body = await res.json().catch(() => null)
+        const fieldErrors = body?.details?.fieldErrors as Record<string, string[]> | undefined
+        const firstFieldError = fieldErrors && Object.values(fieldErrors).flat()[0]
+        toast.error(firstFieldError || body?.error || 'Could not save certificate.')
       }
     } catch (error) {
       console.error('Cert save failed:', error)

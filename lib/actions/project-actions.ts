@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import type { Prisma } from '@prisma/client'
+import type { Prisma, Project } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 import { isAdmin } from '@/lib/auth/require-admin'
 import {
@@ -78,7 +78,7 @@ export async function getProjects(options?: {
 /**
  * Get project by ID
  */
-export async function getProjectById(id: string): Promise<ActionResponse> {
+export async function getProjectById(id: string): Promise<ActionResponse<Project>> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
     const project = await prisma.project.findUnique({

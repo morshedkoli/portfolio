@@ -5,6 +5,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { ArrowLeft, Save, Download, ExternalLink, Sparkles } from 'lucide-react'
+import type { Project } from '@prisma/client'
 
 import { AdminShell } from '@/components/admin/AdminShell'
 import { confirmDialog } from '@/components/ui/ConfirmDialog'
@@ -15,6 +16,7 @@ import {
   updateProjectTechStack,
 } from '@/lib/actions/project-actions'
 import type { FeatureItemType, TechStackItemType } from '@/lib/validations/project'
+import type { PublishStatus } from './fields/types'
 
 import { SectionMap } from './SectionMap'
 import { SECTIONS, isSectionId, type SectionId } from './sections'
@@ -29,7 +31,7 @@ import { TechStackTab } from './tabs/TechStackTab'
 const EASE = [0.16, 1, 0.3, 1] as const
 
 interface ProjectEditorProps {
-  project: any
+  project: Project
 }
 
 /**
@@ -59,7 +61,7 @@ export function ProjectEditor({ project }: ProjectEditorProps) {
     logoUrl: project?.logoUrl || '',
     gallery: (project?.gallery as string[]) || [],
     lifecycleStatus: project?.lifecycleStatus || 'idea',
-    publishStatus: project?.publishStatus || 'draft',
+    publishStatus: (project?.publishStatus as PublishStatus) || 'draft',
     featured: project?.featured || false,
     order: project?.order || 0,
     githubUrl: project?.githubUrl || '',
@@ -79,7 +81,9 @@ export function ProjectEditor({ project }: ProjectEditorProps) {
   }))
 
   const [features, setFeatures] = useState<FeatureItemType[]>(project?.features || [])
-  const [techStack, setTechStack] = useState<TechStackItemType[]>(project?.techStack || [])
+  const [techStack, setTechStack] = useState<TechStackItemType[]>(
+    (project?.techStack || []).map((t) => ({ ...t, icon: t.icon ?? undefined }))
+  )
   const [isSaving, setIsSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [showCreated, setShowCreated] = useState(justCreated)
