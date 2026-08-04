@@ -26,9 +26,11 @@ interface NavProps {
   resumeUrl?: string | null
   /** Force the dark palette regardless of theme (used on the dark homepage). */
   dark?: boolean
+  /** Drop the theme toggle. The homepage is a fixed dark composition. */
+  hideThemeToggle?: boolean
 }
 
-export function Nav({ name, resumeUrl, dark }: NavProps) {
+export function Nav({ name, resumeUrl, dark, hideThemeToggle }: NavProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const reduce = useReducedMotion()
@@ -109,7 +111,7 @@ export function Nav({ name, resumeUrl, dark }: NavProps) {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ThemeToggle />
+            {!hideThemeToggle && <ThemeToggle />}
             {resumeUrl && (
               <a
                 href={resumeUrl}

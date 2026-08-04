@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useRef } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
@@ -26,7 +25,6 @@ export function Hero({ profile, stats }: HeroProps) {
 
   const copyY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -60])
   const copyOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0.2])
-  const plateY = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 80])
 
   const words = profile.name.split(' ')
   const lastWord = words[words.length - 1]
@@ -59,37 +57,50 @@ export function Hero({ profile, stats }: HeroProps) {
   return (
     <section
       ref={sectionRef}
+      className="seq-hero-section"
       style={{
         position: 'relative',
         minHeight: '100svh',
         display: 'flex',
         flexDirection: 'column',
-        background: 'var(--section-ground, #0b0b0c)',
         color: '#ececea',
         overflow: 'hidden',
       }}
     >
+      {/* Reading scrim over the full-screen portrait clip behind the page. */}
+      <div className="hero-scrim" aria-hidden="true" />
+
+      {/* Narrow viewports only: the portrait owns the first screen, so the cue
+          tells you the copy is one scroll away. Its opacity is driven by the
+          hero phase in CSS, so it must not carry an inline one. */}
+      <span className="hero-scroll-cue hp-meta" aria-hidden="true">
+        scroll <ArrowDown size={12} />
+      </span>
+
       <Container
+        className="hero-container"
         style={{
+          position: 'relative',
+          zIndex: 1,
           flex: 1,
           display: 'flex',
           alignItems: 'center',
           width: '100%',
-          paddingTop: 'clamp(6rem, 5rem + 4vh, 9rem)',
-          paddingBottom: '3rem',
         }}
       >
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'clamp(2.5rem, 4vw, 5rem)',
             width: '100%',
           }}
         >
-          {/* Copy */}
-          <motion.div style={{ y: copyY, opacity: copyOpacity, minWidth: 0 }}>
+          {/* Copy. Capped short of half the line box so the portrait clip
+              behind it stays visible on the right of wide viewports. */}
+          <motion.div
+            className="hero-copy"
+            style={{ y: copyY, opacity: copyOpacity, minWidth: 0, width: '100%' }}
+          >
             <motion.div
               custom={0}
               variants={fadeVariants}
@@ -115,10 +126,11 @@ export function Hero({ profile, stats }: HeroProps) {
               )}
             </motion.div>
 
+            {/* Size lives in globals.css — the desktop cap is derived from how
+                much room the copy column has beside the portrait panel. */}
             <h1
               aria-label={profile.name}
               style={{
-                fontSize: 'clamp(3.2rem, 1.6rem + 8.5vw, 8.25rem)',
                 fontWeight: 600,
                 lineHeight: 0.98,
                 letterSpacing: '-0.04em',
@@ -213,44 +225,6 @@ export function Hero({ profile, stats }: HeroProps) {
               </Link>
             </motion.div>
           </motion.div>
-
-          {/* Portrait plate: contained, duotone at rest */}
-          <motion.div
-            className="hero-plate-wrap"
-            style={{ y: plateY, flexShrink: 0 }}
-            initial={reduce ? {} : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1, ease: EASE, delay: 0.5 }}
-          >
-            <div
-              className="hp-plate"
-              style={{
-                width: 'clamp(240px, 24vw, 330px)',
-                aspectRatio: '3 / 4',
-              }}
-            >
-              <Image
-                src={profile.heroPortrait || '/images/hero-1.png'}
-                alt={profile.name}
-                fill
-                priority
-                sizes="(max-width: 900px) 0px, 24vw"
-                style={{ objectFit: 'cover', objectPosition: 'center 20%' }}
-              />
-            </div>
-            <div
-              className="hp-meta"
-              style={{
-                marginTop: 12,
-                display: 'flex',
-                justifyContent: 'space-between',
-                color: 'rgba(255, 255, 255, 0.35)',
-              }}
-            >
-              <span>portrait</span>
-              <span>dhaka, bd</span>
-            </div>
-          </motion.div>
         </div>
       </Container>
 
@@ -259,7 +233,7 @@ export function Hero({ profile, stats }: HeroProps) {
         initial={reduce ? {} : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.9 }}
-        style={{ borderTop: '1px solid rgba(255, 255, 255, 0.09)' }}
+        style={{ position: 'relative', zIndex: 1, borderTop: '1px solid rgba(255, 255, 255, 0.09)' }}
       >
         <Container>
           <div
@@ -279,8 +253,13 @@ export function Hero({ profile, stats }: HeroProps) {
                 </span>
               ))}
             </div>
-            <span className="hp-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              scroll <ArrowDown size={12} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'clamp(1rem, 2vw, 1.75rem)' }}>
+              {/* Only shown on hover-capable pointers — the parallax it refers
+                  to is driven by cursor position. */}
+              <span className="hp-meta hero-pointer-hint">move cursor to explore</span>
+              <span className="hp-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                scroll <ArrowDown size={12} />
+              </span>
             </span>
           </div>
         </Container>

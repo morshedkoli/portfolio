@@ -54,8 +54,13 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
       />
+      {/* Frame 0 is the hero image, so it is the LCP element. Preload it per
+          tier — the media queries mirror SM_BREAKPOINT in
+          ScrollSequenceBackground, so exactly one of these is ever fetched. */}
+      <link rel="preload" as="image" href="/sequence/lg/0000.webp" media="(min-width: 768px)" />
+      <link rel="preload" as="image" href="/sequence/sm/0000.webp" media="(max-width: 767px)" />
       <ScrollSequenceBackground />
-      <Nav name={profile.name} resumeUrl={profile.resume} dark />
+      <Nav name={profile.name} resumeUrl={profile.resume} dark hideThemeToggle />
       <main className="seq-host">
         <Hero profile={profile} stats={stats} />
         <ScrollStorySection profile={profile} />
