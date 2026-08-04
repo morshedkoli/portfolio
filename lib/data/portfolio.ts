@@ -263,9 +263,9 @@ export const getCertificates = cached('certificates', async (): Promise<Certific
       date: formatMonthYear(c.date),
       credentialId: null,
       verifyUrl: c.url || null,
-      description: (c as unknown as { description?: string }).description || null,
-      fileUrl: (c as unknown as { fileUrl?: string }).fileUrl || null,
-      fileType: (c as unknown as { fileType?: string }).fileType || null,
+      description: c.description || null,
+      fileUrl: c.fileUrl || null,
+      fileType: c.fileType || null,
     }))
   } catch (error) {
     console.error('getCertificates failed:', error)

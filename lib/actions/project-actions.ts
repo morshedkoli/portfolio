@@ -1,6 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
+import type { Prisma } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 import { isAdmin } from '@/lib/auth/require-admin'
 import {
@@ -13,8 +14,17 @@ import {
   UpdateApiStructureSchema,
   UpdateDatabaseDesignSchema,
   UpdateDeploymentSchema,
+  ProjectLifecycleStatus,
   CreateProjectInput,
-  UpdateProjectInput
+  UpdateProjectInput,
+  ModuleItemType,
+  FeatureItemType,
+  RoadmapPhaseType,
+  TechStackItemType,
+  ApiEndpointType,
+  DatabaseCollectionType,
+  DeploymentInfoType,
+  FlowDiagramType
 } from '@/lib/validations/project'
 import { calculateOverallProgress } from '@/lib/utils/project-helpers'
 
@@ -34,6 +44,7 @@ export async function getProjects(options?: {
   featured?: boolean
   limit?: number
 }): Promise<ActionResponse> {
+  if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
     const where: Record<string, unknown> = {}
     
@@ -68,6 +79,7 @@ export async function getProjects(options?: {
  * Get project by ID
  */
 export async function getProjectById(id: string): Promise<ActionResponse> {
+  if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
     const project = await prisma.project.findUnique({
       where: { id }
@@ -88,6 +100,7 @@ export async function getProjectById(id: string): Promise<ActionResponse> {
  * Get project by slug
  */
 export async function getProjectBySlug(slug: string): Promise<ActionResponse> {
+  if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
     const project = await prisma.project.findUnique({
       where: { slug }
@@ -130,7 +143,7 @@ export async function createProject(input: CreateProjectInput): Promise<ActionRe
 
     const project = await prisma.project.create({
       data: {
-        ...(validated as any),
+        ...(validated as Prisma.ProjectCreateInput),
         overallProgress,
         githubUrl: validated.githubUrl || null,
         demoUrl: validated.demoUrl || null
@@ -189,9 +202,9 @@ export async function updateProject(input: UpdateProjectInput): Promise<ActionRe
       const currentProject = await prisma.project.findUnique({ where: { id } })
       if (currentProject) {
         overallProgress = calculateOverallProgress({
-          modules: updateData.modules || (currentProject.modules as any[]),
-          features: updateData.features || (currentProject.features as any[]),
-          roadmap: updateData.roadmap || (currentProject.roadmap as any[])
+          modules: updateData.modules || (currentProject.modules as unknown as ModuleItemType[]),
+          features: updateData.features || (currentProject.features as unknown as FeatureItemType[]),
+          roadmap: updateData.roadmap || (currentProject.roadmap as unknown as RoadmapPhaseType[])
         })
       }
     }
@@ -206,7 +219,7 @@ export async function updateProject(input: UpdateProjectInput): Promise<ActionRe
     const project = await prisma.project.update({
       where: { id },
       data: {
-        ...(updateData as any),
+        ...(updateData as Prisma.ProjectUpdateInput),
         ...(overallProgress !== undefined && { overallProgress }),
         ...linkFields,
       }
@@ -251,30 +264,30 @@ export async function deleteProject(id: string): Promise<ActionResponse> {
  */
 export async function updateProjectFeatures(input: {
   projectId: string
-  features: any[]
+  features: FeatureItemType[]
 }): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
     const validated = UpdateFeaturesSchema.parse(input)
-    
+
     const currentProject = await prisma.project.findUnique({
       where: { id: validated.projectId }
     })
-    
+
     if (!currentProject) {
       return { success: false, error: 'Project not found' }
     }
 
     const overallProgress = calculateOverallProgress({
-      modules: currentProject.modules as any[],
+      modules: currentProject.modules as unknown as ModuleItemType[],
       features: validated.features,
-      roadmap: currentProject.roadmap as any[]
+      roadmap: currentProject.roadmap as unknown as RoadmapPhaseType[]
     })
 
     const project = await prisma.project.update({
       where: { id: validated.projectId },
       data: {
-        features: validated.features as any,
+        features: validated.features as Prisma.ProjectUpdateInput['features'],
         overallProgress
       }
     })
@@ -294,24 +307,24 @@ export async function updateProjectFeatures(input: {
  */
 export async function updateProjectModules(input: {
   projectId: string
-  modules: any[]
+  modules: ModuleItemType[]
 }): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
     const validated = UpdateModulesSchema.parse(input)
-    
+
     const currentProject = await prisma.project.findUnique({
       where: { id: validated.projectId }
     })
-    
+
     if (!currentProject) {
       return { success: false, error: 'Project not found' }
     }
 
     const overallProgress = calculateOverallProgress({
       modules: validated.modules,
-      features: currentProject.features as any[],
-      roadmap: currentProject.roadmap as any[]
+      features: currentProject.features as unknown as FeatureItemType[],
+      roadmap: currentProject.roadmap as unknown as RoadmapPhaseType[]
     })
 
     const project = await prisma.project.update({
@@ -337,7 +350,7 @@ export async function updateProjectModules(input: {
  */
 export async function updateProjectFlow(input: {
   projectId: string
-  flowDiagram: { nodes: any[]; edges: any[] }
+  flowDiagram: FlowDiagramType
 }): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
@@ -365,7 +378,7 @@ export async function updateProjectFlow(input: {
  */
 export async function updateProjectTechStack(input: {
   projectId: string
-  techStack: any[]
+  techStack: TechStackItemType[]
 }): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
@@ -395,7 +408,7 @@ export async function updateProjectTechStack(input: {
  */
 export async function updateProjectApiStructure(input: {
   projectId: string
-  apiStructure: any[]
+  apiStructure: ApiEndpointType[]
 }): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
@@ -423,7 +436,7 @@ export async function updateProjectApiStructure(input: {
  */
 export async function updateProjectDatabaseDesign(input: {
   projectId: string
-  databaseDesign: any[]
+  databaseDesign: DatabaseCollectionType[]
 }): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
@@ -451,7 +464,7 @@ export async function updateProjectDatabaseDesign(input: {
  */
 export async function updateProjectDeployment(input: {
   projectId: string
-  deployment: any
+  deployment: DeploymentInfoType
 }): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
@@ -483,9 +496,14 @@ export async function updateProjectLifecycleStatus(
 ): Promise<ActionResponse> {
   if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
+    const parsed = ProjectLifecycleStatus.safeParse(lifecycleStatus)
+    if (!parsed.success) {
+      return { success: false, error: 'Invalid lifecycle status' }
+    }
+
     const project = await prisma.project.update({
       where: { id },
-      data: { lifecycleStatus: lifecycleStatus as any }
+      data: { lifecycleStatus: parsed.data }
     })
 
     revalidatePath('/admin/projects')
@@ -502,6 +520,7 @@ export async function updateProjectLifecycleStatus(
  * Get project statistics
  */
 export async function getProjectStats(): Promise<ActionResponse> {
+  if (!(await isAdmin())) return { success: false, error: 'Unauthorized' }
   try {
     const [
       total,

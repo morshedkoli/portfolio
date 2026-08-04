@@ -11,6 +11,11 @@ import { z } from 'zod'
 // The trailing `.optional()` keeps the key optional in the inferred type; a bare
 // transform would make callers pass `icon: undefined` explicitly.
 const optionalString = z.string().nullish().transform((v) => v ?? undefined).optional()
+// Same normalisation as optionalString, with a length cap for free-text fields
+// that would otherwise accept unbounded input (MongoDB's 16MB document limit
+// is shared across every project, so one oversized field degrades every read).
+const optionalStringMax = (max: number) =>
+  z.string().max(max).nullish().transform((v) => v ?? undefined).optional()
 const optionalBool = z.boolean().nullish().transform((v) => v ?? undefined).optional()
 const boolWithDefault = (fallback: boolean) =>
   z.boolean().nullish().transform((v) => v ?? fallback)
@@ -57,7 +62,7 @@ export const FeatureItemSchema = z.object({
 export const TaskItemSchema = z.object({
   id: z.string(),
   title: z.string().min(1, 'Task title is required'),
-  description: optionalString,
+  description: optionalStringMax(5000),
   assignedTo: optionalString,
   status: TaskStatus,
   priority: TaskPriority,
@@ -70,7 +75,7 @@ export const TaskItemSchema = z.object({
 export const ModuleItemSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Module name is required'),
-  description: optionalString,
+  description: optionalStringMax(5000),
   status: FeatureStatus,
   tasks: z.array(TaskItemSchema).default([]),
   order: intWithDefault(0)
@@ -80,7 +85,7 @@ export const ModuleItemSchema = z.object({
 export const RoadmapPhaseSchema = z.object({
   id: z.string(),
   phaseName: z.string().min(1, 'Phase name is required'),
-  description: optionalString,
+  description: optionalStringMax(5000),
   order: intWithDefault(0),
   progress: z.number().int().min(0).max(100).default(0)
 })
@@ -92,7 +97,7 @@ export const FlowNodeSchema = z.object({
   type: FlowNodeType,
   positionX: z.number(),
   positionY: z.number(),
-  data: optionalString
+  data: optionalStringMax(5000)
 })
 
 // Flow Edge
@@ -106,8 +111,8 @@ export const FlowEdgeSchema = z.object({
 
 // Flow Diagram
 export const FlowDiagramSchema = z.object({
-  nodes: z.array(FlowNodeSchema).default([]),
-  edges: z.array(FlowEdgeSchema).default([])
+  nodes: z.array(FlowNodeSchema).max(200).default([]),
+  edges: z.array(FlowEdgeSchema).max(400).default([])
 })
 
 // API Endpoint
@@ -115,17 +120,17 @@ export const ApiEndpointSchema = z.object({
   id: z.string(),
   endpoint: z.string().min(1, 'Endpoint is required'),
   method: z.enum(['GET', 'POST', 'PUT', 'DELETE', 'PATCH']),
-  description: optionalString,
-  requestBody: optionalString,
-  responseBody: optionalString
+  description: optionalStringMax(2000),
+  requestBody: optionalStringMax(5000),
+  responseBody: optionalStringMax(5000)
 })
 
 // Database Collection
 export const DatabaseCollectionSchema = z.object({
   id: z.string(),
   collection: z.string().min(1, 'Collection name is required'),
-  fields: z.string(),
-  description: optionalString
+  fields: z.string().max(5000),
+  description: optionalStringMax(2000)
 })
 
 // Deployment Info
@@ -142,24 +147,24 @@ export const DeploymentInfoSchema = z.object({
 export const CreateProjectSchema = z.object({
   title: z.string().min(1, 'Title is required').max(200),
   slug: z.string().min(1, 'Slug is required').max(200).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase with hyphens only'),
-  description: z.string().min(1, 'Description is required'),
-  longDescription: optionalString,
-  outcome: optionalString,
-  role: optionalString,
+  description: z.string().min(1, 'Description is required').max(1000),
+  longDescription: optionalStringMax(20000),
+  outcome: optionalStringMax(5000),
+  role: optionalStringMax(200),
   projectType: z.string().default('webapp'),
   lifecycleStatus: ProjectLifecycleStatus.default('idea'),
   publishStatus: z.enum(['draft', 'published', 'archived']).default('draft'),
   coverImage: optionalString,
   logoUrl: optionalString,
-  gallery: z.array(z.string()).default([]),
-  technologies: z.array(z.string()).default([]),
-  techStack: z.array(TechStackItemSchema).default([]),
-  features: z.array(FeatureItemSchema).default([]),
-  modules: z.array(ModuleItemSchema).default([]),
-  roadmap: z.array(RoadmapPhaseSchema).default([]),
+  gallery: z.array(z.string()).max(50).default([]),
+  technologies: z.array(z.string()).max(50).default([]),
+  techStack: z.array(TechStackItemSchema).max(50).default([]),
+  features: z.array(FeatureItemSchema).max(200).default([]),
+  modules: z.array(ModuleItemSchema).max(100).default([]),
+  roadmap: z.array(RoadmapPhaseSchema).max(50).default([]),
   flowDiagram: FlowDiagramSchema.optional(),
-  apiStructure: z.array(ApiEndpointSchema).default([]),
-  databaseDesign: z.array(DatabaseCollectionSchema).default([]),
+  apiStructure: z.array(ApiEndpointSchema).max(100).default([]),
+  databaseDesign: z.array(DatabaseCollectionSchema).max(100).default([]),
   deployment: DeploymentInfoSchema.optional(),
   githubUrl: z.string().url().optional().or(z.literal('')),
   demoUrl: z.string().url().optional().or(z.literal('')),

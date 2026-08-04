@@ -1,22 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_SECONDS } from '@/lib/auth/session'
+import { rateLimit, clientIp } from '@/lib/rate-limit'
 
-// Basic in-memory rate limit (per-instance). Enough to blunt password
-// guessing; a distributed limiter can replace it later.
-const attempts = new Map<string, { count: number; first: number }>()
 const WINDOW_MS = 10 * 60 * 1000
 const MAX_ATTEMPTS = 8
-
-function rateLimited(ip: string): boolean {
-  const now = Date.now()
-  const rec = attempts.get(ip)
-  if (!rec || now - rec.first > WINDOW_MS) {
-    attempts.set(ip, { count: 1, first: now })
-    return false
-  }
-  rec.count += 1
-  return rec.count > MAX_ATTEMPTS
-}
 
 /** Constant-time compare so timing can't reveal how much of the value matched. */
 function safeEqual(a: string, b: string): boolean {
@@ -27,12 +14,10 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export async function POST(request: NextRequest) {
-  const ip =
-    request.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-    request.headers.get('x-real-ip') ||
-    'unknown'
+  const ip = clientIp(request.headers)
 
-  if (rateLimited(ip)) {
+  const { ok } = await rateLimit(`login:${ip}`, MAX_ATTEMPTS, WINDOW_MS)
+  if (!ok) {
     return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 })
   }
 

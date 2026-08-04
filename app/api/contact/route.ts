@@ -28,7 +28,7 @@ const contactSchema = z.object({
 // Public endpoint (contact form). Rate-limited + validated.
 export async function POST(request: NextRequest) {
   const ip = clientIp(request.headers)
-  const { ok } = rateLimit(`contact:${ip}`, 5, 60_000)
+  const { ok } = await rateLimit(`contact:${ip}`, 5, 60_000)
   if (!ok) {
     return NextResponse.json({ error: 'Too many messages. Please try again shortly.' }, { status: 429 })
   }

@@ -321,6 +321,13 @@ model Contact {
   updatedAt DateTime @updatedAt
 }
 
+model RateLimitBucket {
+  id      String   @id @default(auto()) @map("_id") @db.ObjectId
+  key     String   @unique
+  count   Int
+  resetAt DateTime
+}
+
 model Settings {
   id                String   @id @default(auto()) @map("_id") @db.ObjectId
   key               String   @unique
