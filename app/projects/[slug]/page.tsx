@@ -33,24 +33,13 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
 
   if (!project) notFound()
 
-  const p = project as unknown as {
-    demoUrl?: string | null
-    demoUrlEnabled?: boolean
-    githubUrl?: string | null
-    githubUrlEnabled?: boolean
-    clientLiveUrl?: string | null
-    clientLiveUrlEnabled?: boolean
-    androidDownloadUrl?: string | null
-    androidDownloadUrlEnabled?: boolean
-  }
-
   const links: ProjectDetailLink[] = []
-  if (p.clientLiveUrlEnabled && p.clientLiveUrl) links.push({ label: 'Visit site', url: p.clientLiveUrl, icon: 'live' })
-  if (p.demoUrlEnabled && p.demoUrl) links.push({ label: 'Live demo', url: p.demoUrl, icon: 'demo' })
-  if (p.androidDownloadUrlEnabled && p.androidDownloadUrl) links.push({ label: 'Download app', url: p.androidDownloadUrl, icon: 'android' })
-  if (p.githubUrlEnabled && p.githubUrl) links.push({ label: 'Source', url: p.githubUrl, icon: 'github' })
+  if (project.clientLiveUrlEnabled && project.clientLiveUrl) links.push({ label: 'Visit site', url: project.clientLiveUrl, icon: 'live' })
+  if (project.demoUrlEnabled && project.demoUrl) links.push({ label: 'Live demo', url: project.demoUrl, icon: 'demo' })
+  if (project.androidDownloadUrlEnabled && project.androidDownloadUrl) links.push({ label: 'Download app', url: project.androidDownloadUrl, icon: 'android' })
+  if (project.githubUrlEnabled && project.githubUrl) links.push({ label: 'Source', url: project.githubUrl, icon: 'github' })
 
-  const stackFromTech = (project.techStack as unknown as { name: string }[] | undefined)?.map((t) => t.name).filter(Boolean) ?? []
+  const stackFromTech = project.techStack.map((t) => t.name).filter(Boolean)
   const stack = stackFromTech.length ? stackFromTech : project.technologies
 
   const data: ProjectDetailData = {
@@ -60,7 +49,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     outcome: project.outcome ?? null,
     role: project.role ?? null,
     projectType: project.projectType || 'webapp',
-    isLive: Boolean((p.demoUrlEnabled && p.demoUrl) || (p.clientLiveUrlEnabled && p.clientLiveUrl)),
+    isLive: Boolean((project.demoUrlEnabled && project.demoUrl) || (project.clientLiveUrlEnabled && project.clientLiveUrl)),
     coverImage: project.coverImage,
     gallery: project.gallery ?? [],
     stack,

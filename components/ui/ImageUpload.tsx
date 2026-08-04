@@ -73,9 +73,9 @@ export function ImageUpload({ value, onChange, label, previewSize = 'medium', fo
                 body: formData,
             })
 
-            const data = await response.json()
+            const data = await response.json() as { success: boolean; url?: string; message?: string }
 
-            if (data.success) {
+            if (data.success && data.url) {
                 onChange(data.url)
                 toast.success('Image uploaded successfully')
             } else {

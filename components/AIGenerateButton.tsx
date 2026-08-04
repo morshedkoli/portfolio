@@ -8,7 +8,7 @@ interface AIGenerateButtonProps {
   onGenerate: (generatedText: string) => void
   promptContext: {
     field: string
-    contextData: Record<string, any>
+    contextData: Record<string, unknown>
   }
   className?: string
 }
@@ -27,7 +27,7 @@ export function AIGenerateButton({ onGenerate, promptContext, className = '' }: 
       if (!response.ok) {
         throw new Error('Failed to generate content')
       }
-      const data = await response.json()
+      const data = await response.json() as { text?: string }
       if (data.text) {
         onGenerate(data.text)
       }

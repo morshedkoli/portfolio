@@ -28,7 +28,8 @@ ${profile.location ? `- Location: ${profile.location}` : ''}
   content += `## Professional Experience\n`
   experiences.forEach(exp => {
     content += `### ${exp.position} at ${exp.company}\n`
-    content += `- Timeline: ${new Date(exp.startDate).getFullYear()} - ${exp.current ? 'Present' : new Date(exp.endDate!).getFullYear()}\n`
+    const expEnd = exp.current ? 'Present' : exp.endDate ? String(new Date(exp.endDate).getFullYear()) : 'Unknown'
+    content += `- Timeline: ${new Date(exp.startDate).getFullYear()} - ${expEnd}\n`
     if (exp.location) content += `- Location: ${exp.location}\n`
     content += `${exp.description}\n\n`
   })
@@ -36,7 +37,6 @@ ${profile.location ? `- Location: ${profile.location}` : ''}
   if (skills.length > 0) {
     content += `## Skills\n`
     const categorizedSkills = skills.reduce((acc, skill) => {
-      // @ts-ignore
       const category = skill.category || 'General'
       if (!acc[category]) acc[category] = []
       acc[category].push(skill.name)
@@ -69,7 +69,8 @@ ${profile.location ? `- Location: ${profile.location}` : ''}
   education.forEach(edu => {
     content += `### ${edu.degree} in ${edu.field}\n`
     content += `- Institution: ${edu.institution}\n`
-    content += `- Timeline: ${new Date(edu.startDate).getFullYear()} - ${edu.current ? 'Present' : new Date(edu.endDate!).getFullYear()}\n`
+    const eduEnd = edu.current ? 'Present' : edu.endDate ? String(new Date(edu.endDate).getFullYear()) : 'Unknown'
+    content += `- Timeline: ${new Date(edu.startDate).getFullYear()} - ${eduEnd}\n`
     if (edu.description) content += `${edu.description}\n`
     content += `\n`
   })
