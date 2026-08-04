@@ -74,10 +74,19 @@ export function AdminShell({ active, title, subtitle, actions, badges = {}, chil
   const [menuOpen, setMenuOpen] = useState(false)
   const router = useRouter()
 
-  const handleLogout = () => {
-    localStorage.removeItem('adminLoggedIn')
+  const handleLogout = async () => {
+    // The session lives in an httpOnly cookie, so only the server can end it.
+    // Clearing client state alone would leave the session valid for its full
+    // 8-hour life — the next visit to /admin would walk straight back in.
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' })
+    } catch {
+      // Network failure still clears local state and returns to the login page;
+      // the cookie will lapse on its own.
+    }
     localStorage.removeItem('adminUser')
-    router.push('/admin/login')
+    router.replace('/admin/login')
+    router.refresh()
   }
 
   const renderItem = (item: NavItem) => {

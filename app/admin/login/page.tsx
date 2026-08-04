@@ -1,15 +1,31 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { LogIn, ArrowLeft } from 'lucide-react'
+
+const ADMIN_HOME = '/admin/dashboard'
+
+/**
+ * Where to land after signing in. `next` is set by the proxy when it bounces an
+ * unauthenticated request, but it arrives from the URL, so it is only honoured
+ * when it is a plain same-origin admin path — never a protocol-relative or
+ * off-site URL, which would make this an open redirect.
+ */
+function safeNext(next: string | null): string {
+  if (!next) return ADMIN_HOME
+  if (!next.startsWith('/admin/') || next.startsWith('/admin//')) return ADMIN_HOME
+  if (next === '/admin/login') return ADMIN_HOME
+  return next
+}
 
 const AdminLogin = () => {
   const [credentials, setCredentials] = useState({ username: '', password: '' })
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -26,10 +42,12 @@ const AdminLogin = () => {
       })
 
       if (res.ok) {
-        // localStorage flag drives the lightweight client-side route guard.
-        localStorage.setItem('adminLoggedIn', 'true')
+        // The httpOnly session cookie is the only credential — nothing about
+        // being signed in is stored client-side, since the browser can set it.
+        // `adminUser` is a display name only and never gates anything.
         localStorage.setItem('adminUser', credentials.username)
-        router.push('/admin/dashboard')
+        router.replace(safeNext(searchParams.get('next')))
+        router.refresh()
         return
       }
 
@@ -195,4 +213,14 @@ const AdminLogin = () => {
   )
 }
 
-export default AdminLogin
+/**
+ * `useSearchParams` opts the tree out of prerendering, so the form sits behind
+ * a Suspense boundary to keep the route statically shell-rendered.
+ */
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <AdminLogin />
+    </Suspense>
+  )
+}
