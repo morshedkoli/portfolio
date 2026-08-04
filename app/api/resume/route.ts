@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { PDFDocument, StandardFonts, rgb, PDFFont } from 'pdf-lib'
+import { rateLimit, clientIp } from '@/lib/rate-limit'
 
 interface SocialLinks {
   github?: string
@@ -10,7 +11,12 @@ interface SocialLinks {
   [key: string]: string | undefined
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const { ok } = await rateLimit(`resume:${clientIp(request.headers)}`, 20, 60_000)
+  if (!ok) {
+    return NextResponse.json({ error: 'Too many requests. Please try again shortly.' }, { status: 429 })
+  }
+
   try {
     // Fetch all data
     const [profile, skills, experiences, educations, certifications, projects] = await Promise.all([

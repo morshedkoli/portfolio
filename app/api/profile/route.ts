@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { requireAdmin } from '@/lib/auth/require-admin'
+import { profileUpsertSchema } from '@/lib/validations/profile'
 
 export async function GET() {
   try {
@@ -35,51 +37,23 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  const auth = await requireAdmin()
+  if (auth instanceof NextResponse) return auth
+
   try {
-    const data = await request.json()
+    const body = await request.json()
+    const parsed = profileUpsertSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 400 })
+    }
+    const data = parsed.data
 
     // Check if profile exists
     const existingProfile = await prisma.profile.findFirst()
 
-    let profile
-    if (existingProfile) {
-      // Update existing profile
-      profile = await prisma.profile.update({
-        where: { id: existingProfile.id },
-        data: {
-          name: data.name,
-          title: data.title,
-          description: data.description,
-          email: data.email,
-          phone: data.phone,
-          location: data.location,
-          avatar: data.avatar,
-          heroImage: data.heroImage,
-          heroPortrait: data.heroPortrait,
-          storyImage: data.storyImage,
-          resume: data.resume,
-          socialLinks: data.socialLinks,
-        }
-      })
-    } else {
-      // Create new profile
-      profile = await prisma.profile.create({
-        data: {
-          name: data.name,
-          title: data.title,
-          description: data.description,
-          email: data.email,
-          phone: data.phone,
-          location: data.location,
-          avatar: data.avatar,
-          heroImage: data.heroImage,
-          heroPortrait: data.heroPortrait,
-          storyImage: data.storyImage,
-          resume: data.resume,
-          socialLinks: data.socialLinks,
-        }
-      })
-    }
+    const profile = existingProfile
+      ? await prisma.profile.update({ where: { id: existingProfile.id }, data })
+      : await prisma.profile.create({ data })
 
     return NextResponse.json(profile)
   } catch (error) {

@@ -1,28 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { requireAdmin } from '@/lib/auth/require-admin'
+import { experienceUpdateSchema } from '@/lib/validations/experience'
 
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin()
+  if (auth instanceof NextResponse) return auth
+
   try {
     const { id } = await params
-    const data = await request.json()
-    
+    const body = await request.json()
+    const parsed = experienceUpdateSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 400 })
+    }
+
     const experience = await prisma.experience.update({
       where: { id },
-      data: {
-        company: data.company,
-        position: data.position,
-        description: data.description,
-        startDate: new Date(data.startDate),
-        endDate: data.endDate ? new Date(data.endDate) : null,
-        current: data.current || false,
-        location: data.location,
-        order: data.order || 0
-      }
+      data: parsed.data
     })
-    
+
     return NextResponse.json(experience)
   } catch (error) {
     console.error('Error updating experience:', error)
@@ -37,12 +37,15 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requireAdmin()
+  if (auth instanceof NextResponse) return auth
+
   try {
     const { id } = await params
     await prisma.experience.delete({
       where: { id }
     })
-    
+
     return NextResponse.json({ message: 'Experience deleted successfully' })
   } catch (error) {
     console.error('Error deleting experience:', error)

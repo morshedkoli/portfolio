@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { requireAdmin } from '@/lib/auth/require-admin'
+import { experienceCreateSchema } from '@/lib/validations/experience'
 
 export async function GET() {
   try {
@@ -18,25 +20,17 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const auth = await requireAdmin()
+  if (auth instanceof NextResponse) return auth
+
   try {
-    const data = await request.json()
+    const body = await request.json()
+    const parsed = experienceCreateSchema.safeParse(body)
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 400 })
+    }
 
-    // Ensure startDate is a Date object
-    const startDate = new Date(data.startDate);
-    const endDate = data.endDate ? new Date(data.endDate) : null;
-
-    const experience = await prisma.experience.create({
-      data: {
-        company: data.company,
-        position: data.position,
-        description: data.description,
-        startDate: startDate,
-        endDate: endDate,
-        current: data.current || false,
-        location: data.location,
-        order: data.order || 0
-      }
-    })
+    const experience = await prisma.experience.create({ data: parsed.data })
 
     return NextResponse.json(experience, { status: 201 })
   } catch (error) {
@@ -49,21 +43,25 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  try {
-    const data = await request.json()
-    const { id, ...updateData } = data
+  const auth = await requireAdmin()
+  if (auth instanceof NextResponse) return auth
 
-    if (!id) {
+  try {
+    const body = await request.json()
+    const { id, ...rest } = body as Record<string, unknown>
+
+    if (!id || typeof id !== 'string') {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 })
     }
 
-    // Ensure dates are Date objects
-    if (updateData.startDate) updateData.startDate = new Date(updateData.startDate);
-    if (updateData.endDate) updateData.endDate = new Date(updateData.endDate);
+    const parsed = experienceCreateSchema.partial().safeParse(rest)
+    if (!parsed.success) {
+      return NextResponse.json({ error: 'Invalid input', details: parsed.error.flatten() }, { status: 400 })
+    }
 
     const experience = await prisma.experience.update({
       where: { id },
-      data: updateData
+      data: parsed.data
     })
 
     return NextResponse.json(experience)
@@ -77,24 +75,25 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const auth = await requireAdmin()
+  if (auth instanceof NextResponse) return auth
+
   try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
+    const { searchParams } = new URL(request.url)
+    const id = searchParams.get('id')
 
     if (!id) {
-      return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+      return NextResponse.json({ error: 'ID is required' }, { status: 400 })
     }
 
-    await prisma.experience.delete({
-      where: { id }
-    });
+    await prisma.experience.delete({ where: { id } })
 
-    return NextResponse.json({ message: 'Experience deleted successfully' });
+    return NextResponse.json({ message: 'Experience deleted successfully' })
   } catch (error) {
-    console.error('Error deleting experience:', error);
+    console.error('Error deleting experience:', error)
     return NextResponse.json(
       { error: 'Failed to delete experience' },
       { status: 500 }
-    );
+    )
   }
 }
